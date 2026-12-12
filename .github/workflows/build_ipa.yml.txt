@@ -1,0 +1,48 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-14
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup CMake & Ninja
+        uses: jwlawson/actions-setup-cmake@v4
+        with:
+          cmake-version: '3.28.x'
+          ninja-version: '1.11.1'
+
+      - name: Configure iOS Build with CMake
+        run: |
+          mkdir -p build-ios
+          cd build-ios
+          cmake .. \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY="1,2" \
+            -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build Xcode Project
+        run: |
+          cmake --build build-ios --config Release
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -r "build-ios/Release-iphoneos/re6_recomp_ios.app" Payload/ || true
+          zip -r RE6_Recomp_iOS.ipa Payload || true
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RE6-iOS-IPA
+          path: RE6_Recomp_iOS.ipa
