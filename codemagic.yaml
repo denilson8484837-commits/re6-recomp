@@ -1,0 +1,27 @@
+workflows:
+  ios-recomp-workflow:
+    name: RE6 Recomp iOS Build
+    max_build_duration: 120
+    instance: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install CMake & Ninja
+        script: brew install cmake ninja
+      - name: Configure CMake
+        script: |
+          mkdir -p build-ios && cd build-ios
+          cmake .. \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        script: cmake --build build-ios --config Release
+      - name: Package IPA
+        script: |
+          mkdir -p Payload
+          APP_PATH=$(find build-ios -name "re6_recomp_ios.app" -type d | head -n 1)
+          cp -r "$APP_PATH" Payload/ && zip -r RE6_Recomp_iOS.ipa Payload
+    artifacts:
+      - RE6_Recomp_iOS.ipa
